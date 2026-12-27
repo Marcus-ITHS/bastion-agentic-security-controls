@@ -1,0 +1,69 @@
+name: BASTION Security Controls CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-controls:
+    name: Portable Controls & Supply-Chain Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install minimal linter dependency (PyYAML)
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Compile-check all Python modules (zero syntax errors)
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          files = sorted(Path(".").rglob("*.py"))
+          assert len(files) >= 12, f"Unexpected module count: {len(files)}"
+          for f in files:
+              compile(ast.parse(f.read_text(encoding="utf-8"), filename=str(f)), str(f), "exec")
+          print(f"[PASS] Compiled {len(files)} Python modules cleanly.")
+          PY
+
+      - name: Run IPI Policy Gate self-tests (PlanTERS, FIDES, Scope, Unicode Tags)
+        run: python3 governance/ipi_policy_gate.py self-test
+
+      - name: Run Shadow-Git Edit Gate self-tests (Anti-Gaming, SQLite Ledger, Victory Auditor)
+        run: python3 governance/shadow_edit_gate.py self-test
+
+      - name: Run RAM/VRAM & VM Admission Gate self-tests (11 policy cases)
+        run: python3 governance/lab_admission_gate.py self-test
+
+      - name: Audit all 10 local SKILL.md bundles (OWASP AST01-AST10)
+        run: python3 governance/skill_auditor.py skills/
+
+      - name: Run portable unit tests (cBPF seccomp, Zone-4 IOC, .pth, nftables, memfd, vault_lint)
+        env:
+          CI: "true"
+        run: python3 tests/ci_portable_tests.py
+
+  secret-scan:
+    name: Gitleaks Post-Quantum Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks with custom PQ .gitleaks.toml
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
