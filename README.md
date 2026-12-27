@@ -1,5 +1,7 @@
 # BASTION — Agentic AI-SecOps Security Controls
 
+[![BASTION CI](https://github.com/Marcus-ITHS/bastion-agentic-security-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-ITHS/bastion-agentic-security-controls/actions/workflows/ci.yml)
+
 Deterministic, fail-closed security controls, Linux kernel sandboxing, and zero-VRAM assurance testing for local and hybrid AI-SecOps agent workstations.
 
 Designed around **Zero-Leak** data boundaries, **OWASP ASI01–ASI10 (2026)**, **OWASP MCP01–MCP10 (2025)**, and **MITRE ATLAS**.
